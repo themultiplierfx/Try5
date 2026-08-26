@@ -36,6 +36,13 @@
   h2{text-shadow:0 0 14px rgba(240,185,61,.18);}
   a{color:inherit;}
   .wrap{max-width:480px;margin:0 auto;padding:6px 16px 8px;}
+  @media (min-width: 900px){
+    .wrap, .topbar{max-width:760px;}
+    body{font-size:15.5px;}
+    .card{padding:26px 30px;}
+    input, select, textarea{font-size:15.5px;}
+    #magicGrid{grid-template-rows:repeat(10,auto)!important;}
+  }
   .topbar{position:sticky;top:0;z-index:20;background:linear-gradient(180deg,var(--bg) 80%,transparent);
     padding:8px 16px 4px;max-width:480px;margin:0 auto;display:flex;align-items:center;gap:10px;}
   .brandmark{width:34px;height:34px;border-radius:50%;border:2px solid var(--gold);
@@ -53,6 +60,19 @@
   .card{border-radius:14px;border:1px solid var(--line);background:var(--panel);
     padding:18px;margin-bottom:16px;}
   .card.purple{border-color:var(--purple);background:var(--purple-dim);}
+  .magic-card{
+    background:
+      radial-gradient(600px 300px at 15% 0%, rgba(155,107,240,.16) 0%, transparent 60%),
+      radial-gradient(500px 260px at 100% 100%, rgba(91,155,245,.12) 0%, transparent 60%),
+      #060209;
+    box-shadow:0 0 30px rgba(155,107,240,.08) inset;
+  }
+  .magic-confirm{
+    margin-top:8px;padding:12px 14px;border-radius:10px;
+    background:linear-gradient(135deg, rgba(155,107,240,.14), rgba(91,155,245,.08));
+    border:1px solid rgba(155,107,240,.4);
+    color:var(--ink);font-size:13.5px;font-weight:600;text-align:center;
+  }
   .card.blue{border-color:var(--blue);background:var(--blue-dim);}
   .card.green{border-color:var(--green);background:var(--green-dim);}
   .card.gold{border-color:var(--gold);background:var(--gold-dim);}
@@ -466,4 +486,1334 @@
 
   <!-- ===================== CALCULATOR STEP 3: R/S TABLE ===================== -->
   <section class="screen" id="screen-calc-3">
-    <div class="stepper"><div class="dot on"></div><div class="dot on"></div><div class="dot on"></div><div class
+    <div class="stepper"><div class="dot on"></div><div class="dot on"></div><div class="dot on"></div><div class="dot"></div><div class="dot"></div></div>
+    <div class="card gold" id="rsSummaryCard">
+      <div id="rsSummary" style="text-align:center;line-height:1.7;"></div>
+    </div>
+    <div class="card gold" style="padding:0;overflow:hidden;">
+      <h2 style="margin:0;padding:14px 18px 0;">2. R/S Levels</h2>
+      <div style="background:#c0323a;color:#fff;text-align:center;font-weight:800;font-size:16px;padding:10px;margin-top:12px;" id="rsBanner"></div>
+      <table style="margin:0;">
+        <thead><tr><th></th><th>Daily</th><th>Weekly</th></tr></thead>
+        <tbody id="rsTableBody"></tbody>
+      </table>
+      <p class="hint" style="padding:0 18px 14px;">The row highlighted in gold is closest to the current market price.</p>
+    </div>
+    <button class="btn purple" onclick="openMagicFromResults()">✨ Move to Magic Room</button>
+    <button class="btn" style="background:transparent;border:1px solid rgba(240,97,107,.6);color:#f0616b;font-weight:800;" onclick="goToStep4()">TRADE SETUP  →  3. LOT  →</button>
+    <button class="btn ghost" onclick="openScreen('screen-calc-2')">←  BACK TO BOX 2</button>
+  </section>
+
+  <!-- ===================== BOX B: LOT ===================== -->
+  <section class="screen" id="screen-calc-4">
+    <div class="card blue">
+      <h2>⚖️ 3. Lot</h2>
+
+      <div id="lotInstrumentBox">
+        <label>Currency / Instrument</label>
+        <select id="lotInstrument" onchange="onLotInstrumentChange()"></select>
+        <div class="hint" id="lotInstrCatHint"></div>
+        <div id="lotCrossRateBox" style="display:none;">
+          <label id="lotCrossRateLabel">Reference rate</label>
+          <input type="number" step="any" id="lotCrossRate" placeholder="0.00000">
+          <p class="hint" id="lotCrossRateHint"></p>
+        </div>
+      </div>
+
+      <label>Current Price</label>
+      <input type="number" step="any" id="currentPrice">
+
+      <label>Stop Loss Price (SL)</label>
+      <input type="number" step="any" id="slPrice">
+      <p class="hint">The price you think the market won't reach — use the R/S levels as your guide.</p>
+
+      <label>Take Profit Price (TP)</label>
+      <input type="number" step="any" id="tpPrice">
+
+      <label>Trade Amount</label>
+      <div class="row">
+        <input type="number" step="any" id="tradeAmount" placeholder="e.g. 100">
+        <select id="amountUnit" style="max-width:110px;">
+          <option value="" selected>Choose</option>
+          <option value="dollar">Dollar</option>
+          <option value="cent">Cent</option>
+        </select>
+      </div>
+      <p class="hint">Only 95% of this amount is used for the lot calculation — 5% is reserved for the broker's spread.</p>
+
+      <div class="err" id="calc4Err" style="display:none;"></div>
+      <button class="btn gold" onclick="computeResults()" style="margin-top:14px;">Calculate →</button>
+    </div>
+  </section>
+
+  <!-- ===================== CALCULATOR STEP 5: RESULTS ===================== -->
+  <section class="screen" id="screen-calc-5">
+    <div class="stepper"><div class="dot on"></div><div class="dot on"></div><div class="dot on"></div><div class="dot on"></div><div class="dot on"></div></div>
+    <div class="card gold">
+      <h2>Result</h2>
+      <div class="kv"><span>Currency / Instrument</span><b id="resInstr">—</b></div>
+      <div class="kv"><span>Current Price</span><b id="resPrice">—</b></div>
+      <div class="kv"><span>SL / TP</span><b id="resSlTp">—</b></div>
+
+      <table style="margin-top:14px;">
+        <thead><tr><th>Result</th><th>Dollar</th><th>Cent</th></tr></thead>
+        <tbody id="resultsTableBody"></tbody>
+      </table>
+
+      <div class="badge-note" id="resultsInfoNote"></div>
+
+      <div id="savedConfirm" style="display:none;text-align:center;color:var(--green);font-weight:700;margin-top:14px;">✅ Saved!</div>
+      <div id="savedActions" style="display:none;">
+        <div class="grid2" style="margin-top:12px;">
+          <button class="btn" style="background:#173a63;color:#fff;" onclick="copyResult()">📋 Copy</button>
+          <button class="btn" style="background:#1f8f7c;color:#fff;" onclick="shareVia('share',buildShareText())">📱 Share</button>
+          <button class="btn" style="background:linear-gradient(180deg,#4ee6a6,#2bc986);" onclick="exportResult()">⬇️ Export</button>
+          <button class="btn gold" onclick="recallLastResult()">🔄 Recall</button>
+        </div>
+        <button class="btn ghost" onclick="openHistory()" style="margin-top:10px;">📚 View Saved History</button>
+      </div>
+
+      <button class="btn green" onclick="saveAndShareResult()" style="margin-top:16px;">💾 Save and Share</button>
+      <button class="btn purple" onclick="openMagicFromResults()">✨ Save to Magic Room</button>
+      <button class="btn ghost" onclick="openScreen('screen-calc-1')">Reset</button>
+      <button class="btn outline-red" onclick="logout()">🔒 Logout Device</button>
+    </div>
+  </section>
+
+  <!-- ===================== SAVED HISTORY ===================== -->
+  <section class="screen" id="screen-history">
+    <div class="card gold">
+      <h2>Saved History</h2>
+      <p class="desc">Kept for this session only — export anything you want to keep long-term.</p>
+      <div id="historyList"></div>
+    </div>
+    <button class="btn ghost" onclick="openScreen('screen-calc-5')">← Back to Results</button>
+    <button class="btn outline-red" onclick="logout()">🔒 Logout Device</button>
+  </section>
+
+  <!-- ===================== MAGIC ROOM (BOX 12) ===================== -->
+  <section class="screen" id="screen-magic">
+    <div class="card purple magic-card">
+      <h2>✨ 4. TMFX Magic Values</h2>
+      <p class="desc">Pick a pair — its High/Low is looked up automatically from the reference table. This is a display of pre-set values, not a new calculation.</p>
+
+      <label>Currency / Instrument</label>
+      <input type="text" id="magicInstrumentSearch" placeholder="Search e.g. GOLD, SILVER, EURUSD…" oninput="magicFilterInstruments()" autocomplete="off" style="margin-bottom:8px;">
+      <select id="magicInstrument" onchange="magicGenerate()"></select>
+
+      <label>Timeframe</label>
+      <select id="magicTimeframe" onchange="magicGenerate()">
+        <option value="1min">1 Minute</option>
+        <option value="5min">5 Minutes</option>
+        <option value="15min">15 Minutes</option>
+        <option value="30min">30 Minutes</option>
+        <option value="1h" selected>1 Hour</option>
+        <option value="4h">4 Hours</option>
+      </select>
+
+      <div>
+        <label style="margin-top:14px;">🔎 Search for a value</label>
+        <input type="number" step="any" id="magicSearchValue" placeholder="e.g. 1950.25 — jumps to its page" oninput="magicSearchJump()">
+        <div class="magic-confirm" id="magicSearchHint">Type a value above to jump straight to it.</div>
+      </div>
+
+      <div id="magicGridWrap" style="margin-top:16px;">
+        <p class="hint" id="magicPageInfo"></p>
+        <div id="magicGrid" style="display:grid;grid-template-rows:repeat(10,auto);grid-auto-flow:column;gap:8px;column-gap:12px;"></div>
+        <div class="row" style="margin-top:12px;">
+          <button class="btn ghost" onclick="magicPrev()">← Previous</button>
+          <button class="btn ghost" onclick="magicNext()">Next →</button>
+        </div>
+      </div>
+    </div>
+
+    <button class="btn ghost" onclick="openTmfxBox()">📦 View TMFX Box</button>
+    <button class="btn outline-red" onclick="logout()">🔒 Logout Device</button>
+  </section>
+
+  <!-- ===================== TMFX BOX (standalone) ===================== -->
+  <section class="screen" id="screen-tmfxbox">
+    <div class="card gold">
+      <h2>📦 TMFX Box</h2>
+      <p class="desc">Values you've ticked in the Magic Room land here, sorted high → low, kept per instrument. Each timeframe has its own colour tag.</p>
+      <div id="magicSavedList"></div>
+      <p class="hint" id="magicEmptyHint">Tick values in the Magic Room to add them here.</p>
+    </div>
+    <div class="card purple">
+      <h2>↪ History</h2>
+      <p class="desc">Values you've moved out of the TMFX box.</p>
+      <div id="magicHistoryList"></div>
+    </div>
+  </section>
+
+  <!-- ===================== OVERALL CALCULATIONS ===================== -->
+  <section class="screen" id="screen-overall">
+    <div class="report-sheet">
+      <div class="report-head">
+        <div class="report-title">📄 TMFX REPORT SHEET</div>
+        <div class="report-sub">Box 5 — Overall Calculations for <b id="overallInstrument">—</b></div>
+        <div class="report-date" id="overallDate"></div>
+      </div>
+
+      <div class="report-section">
+        <div class="report-section-title">R/S LEVELS</div>
+        <table>
+          <thead><tr><th>Level</th><th>Daily</th><th>Weekly</th></tr></thead>
+          <tbody id="overallRsBody"></tbody>
+        </table>
+        <p class="hint" id="overallRsEmpty" style="display:none;">No R/S calculated yet — use Box 2 (R/S) first.</p>
+      </div>
+
+      <div class="report-section">
+        <div class="report-section-title">LOT RESULT</div>
+        <div id="overallLotBody"></div>
+        <p class="hint" id="overallLotEmpty" style="display:none;">No lot calculated yet — use Box 3 (Lot) first.</p>
+      </div>
+
+      <div class="report-section" style="border-bottom:none;">
+        <div class="report-section-title">MAGIC ROOM PICKS</div>
+        <div id="overallMagicBody"></div>
+        <p class="hint" id="overallMagicEmpty" style="display:none;">No values ticked yet — use Box 4 (Magic Room) first.</p>
+      </div>
+    </div>
+
+    <button class="btn ghost" onclick="openScreen('screen-hub')">← Back to Hub</button>
+    <button class="btn outline-red" onclick="logout()">🔒 Logout Device</button>
+  </section>
+
+</div>
+
+<div class="wrap">
+  <div class="footer-sig" id="globalFooterSig">
+    <img class="logo" src="data:image/png;base64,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" alt="TMFX logo">
+    <h3>TMFX SAFE TRADING CALCULATOR</h3>
+    <div class="tag">Built with you in mind.</div>
+    <div class="contact">📧 TheMultiplierFx@gmail.com</div>
+    <div class="contact">💬 <span class="linklike" onclick="openWhatsAppContact()" style="color:var(--green);cursor:pointer;text-decoration:underline;">WhatsApp us</span></div>
+      <div class="contact">✈️ <span class="linklike" onclick="openTelegramContact()" style="color:#29a9eb;cursor:pointer;text-decoration:underline;">Join us on Telegram</span></div>
+    <div class="thanks">Thank you for trading with clarity.</div>
+  </div>
+</div>
+
+<script>
+/* ============================================================
+   STATE
+   ============================================================ */
+/* ============================================================
+   USER DATABASE (Box 2 — matches the TMFX Google Sheet columns:
+   ID | PASSWORD | NAME | DEVICE1 | DEVICE2 | STATUS)
+   Add/edit accounts here. STATUS must be 'active' to log in —
+   anything else ('blocked','pending', etc.) is refused.
+   DEVICE1/DEVICE2 are stored as labels only (not enforced —
+   a static page can't reliably fingerprint devices).
+   ============================================================ */
+const USER_DB = [
+  { id:'demo', password:'demo123', name:'Demo Trader', device1:'', device2:'', status:'active' },
+  { id:'TM123', password:'08054', name:'Ayo', device1:'', device2:'', status:'active' },
+];
+
+const state = {
+  mode: 'auto',           // 'auto' | 'manual'
+  apiKey: '',
+  loggedInUser: null,     // set on successful login — {id,name,status,...}
+  timeframe: '1h',
+  instrument: '',
+  category: null,         // 1..7 (see CATEGORY table)
+  crossRate: null,        // reference rate for non-USD-quoted pairs
+  hlc: { d:{h:null,l:null,c:null}, w:{h:null,l:null,c:null} },
+  rs: { d:{}, w:{} },
+  currentPrice: null,
+  sl: null,
+  tp: null,
+  amount: null,
+  amountUnit: 'dollar',
+  results: null,
+  history: [],            // last saved calculations (session only)
+  magicSaved: {},         // { INSTRUMENT: [{value,tf}...] } — ticked TMFX box values, session only
+  magicHistory: [],       // values moved out of the TMFX box, session only
+  magic: { page:0, values:[], instrument:'', high:null, low:null, step:0.02 },
+  navStack: []
+};
+
+/* ============================================================
+   INSTRUMENT CATEGORY TABLE
+   Multiplier logic (USD contract value per 1.0 lot, per 1 unit of price movement):
+     1 GOLD/SILVER/METAL   -> fixed multiplier (oz per lot)
+     2 CRYPTO               -> fixed multiplier (units per lot)
+     3 USD-quoted majors    -> fixed 100,000 (contract already in USD)
+     4 JPY pairs             -> 100,000 / USDJPY   (convert JPY profit to USD)
+     5 GBP-quoted crosses    -> 100,000 * GBPUSD    (convert GBP profit to USD)
+     6 CHF-quoted crosses    -> 100,000 / USDCHF    (convert CHF profit to USD)
+     7 CAD-quoted crosses    -> 100,000 / USDCAD    (convert CAD profit to USD)
+     8 AUD-quoted crosses    -> 100,000 * AUDUSD    (convert AUD profit to USD)
+     9 NZD-quoted crosses    -> 100,000 * NZDUSD    (convert NZD profit to USD)
+    10 INDICES               -> fixed multiplier (index-point value per lot; broker default)
+    11 OIL                   -> fixed multiplier (barrels per lot)
+   ============================================================ */
+const CATEGORIES = {
+  GOLD:   { id:1,  label:'Gold / Palladium / Platinum', symbols:['GOLD','XAUUSD','XPDUSD','XPTUSD'], fixedMult:100 },
+  CRYPTO: { id:2,  label:'Crypto', symbols:['BTCUSD','ETHUSD','ADAUSD','LTCUSD','BNBUSD','DOGEUSD','SOLUSD','XRPUSD','CRYPTO'], fixedMult:1 },
+  USDMAJ: { id:3,  label:'USD-quoted major', symbols:['EURUSD','NZDUSD','GBPUSD','AUDUSD'], fixedMult:100000 },
+  JPY:    { id:4,  label:'JPY pair', symbols:['USDJPY','GBPJPY','EURJPY','AUDJPY','NZDJPY','CADJPY','CHFJPY'], needsCross:'USD/JPY', crossOp:'div', crossDefault:158.952 },
+  GBPX:   { id:5,  label:'GBP-quoted cross', symbols:['EURGBP','AUDGBP','CADGBP','CHFGBP'], needsCross:'GBP/USD', crossOp:'mul', crossDefault:1.36422 },
+  CHFX:   { id:6,  label:'CHF-quoted cross', symbols:['CADCHF','AUDCHF','NZDCHF','GBPCHF','EURCHF','USDCHF'], needsCross:'USD/CHF', crossOp:'div', crossDefault:0.80102 },
+  CADX:   { id:7,  label:'CAD-quoted cross', symbols:['AUDCAD','NZDCAD','GBPCAD','EURCAD','USDCAD'], needsCross:'USD/CAD', crossOp:'div', crossDefault:1.37642 },
+  SILVER: { id:8,  label:'Silver', symbols:['SILVER','XAGUSD'], fixedMult:5000 },
+  AUDX:   { id:9,  label:'AUD-quoted cross', symbols:['GBPAUD','EURAUD','NZDAUD'], needsCross:'AUD/USD', crossOp:'mul', crossDefault:0.71678 },
+  NZDX:   { id:10, label:'NZD-quoted cross', symbols:['GBPNZD','AUDNZD','EURNZD'], needsCross:'NZD/USD', crossOp:'mul', crossDefault:0.59758 },
+};
+const ALL_SYMBOLS = Object.values(CATEGORIES).flatMap(c => c.symbols);
+
+function findCategory(input){
+  if(!input) return null;
+  const up = input.trim().toUpperCase();
+  for(const key in CATEGORIES){
+    if(CATEGORIES[key].symbols.includes(up)) return CATEGORIES[key];
+  }
+  return null;
+}
+
+/* ============================================================
+   EXTERNAL LINKS
+   Opened via JS instead of a plain <a href="..."> so the destination
+   URL / phone number is never shown in a hover tooltip, status bar,
+   or long-press preview.
+   ============================================================ */
+const TMFX_WHATSAPP_NUMBER = '2349118119077';
+const TMFX_TELEGRAM_HANDLE = 'TMFXLOTLOCK'; // matches your QR code (@TMFXLOTLOCK)
+function openExternalLink(url){
+  if(!url) return;
+  window.open(url, '_blank', 'noopener,noreferrer');
+}
+function openWhatsAppContact(){
+  openExternalLink('https://wa.me/' + TMFX_WHATSAPP_NUMBER);
+}
+function openTelegramContact(){
+  openExternalLink('https://t.me/' + TMFX_TELEGRAM_HANDLE);
+}
+
+/* ============================================================
+   NAVIGATION
+   ============================================================ */
+function openScreen(id, push=true){
+  document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
+  const el = document.getElementById(id);
+  el.classList.add('active');
+  if(push){
+    state.navStack.push(id);
+  }
+  document.getElementById('backBtn').style.display = (id==='screen-login') ? 'none':'inline-block';
+  document.getElementById('topLogoutBtn').style.display = (id==='screen-hub') ? 'inline-block':'none';
+  const gfs = document.getElementById('globalFooterSig');
+  if(gfs) gfs.style.display = (id==='screen-hub') ? 'none' : '';
+  window.scrollTo(0,0);
+}
+function goBack(){
+  state.navStack.pop();
+  const prev = state.navStack.pop() || 'screen-hub';
+  openScreen(prev);
+}
+
+/* ============================================================
+   LOGIN
+   Checks the live TMFX Google Sheet first (via Apps Script Web
+   App). Falls back to the local USER_DB list if the sheet is
+   unreachable, so login still works offline / if the sheet
+   connection ever breaks.
+   ============================================================ */
+const TMFX_SHEET_API_URL = 'https://script.google.com/macros/s/AKfycbxtTKG14niE03gwFHzcMkctmoM_69keSmLwCPcN2ulaP34HwqYPI_b9tkzhqOhYGcHIqA/exec';
+
+/* JSONP helper — avoids CORS entirely (fetch() to Apps Script can be
+   silently blocked once the page is hosted on a different domain,
+   e.g. GitHub Pages / Vercel, even though it works locally). */
+function tmfxJsonp(url){
+  return new Promise((resolve, reject) => {
+    const cbName = 'tmfxCb_' + Date.now() + '_' + Math.floor(Math.random()*1e6);
+    const script = document.createElement('script');
+    const cleanup = () => { try{ delete window[cbName]; }catch(e){} script.remove(); clearTimeout(timer); };
+    window[cbName] = (data) => { cleanup(); resolve(data); };
+    script.onerror = () => { cleanup(); reject(new Error('JSONP load failed')); };
+    script.src = url + (url.indexOf('?')>-1 ? '&' : '?') + 'callback=' + cbName;
+    document.body.appendChild(script);
+    const timer = setTimeout(() => { cleanup(); reject(new Error('JSONP timeout')); }, 8000);
+  });
+}
+
+async function tryLogin(){
+  const err = document.getElementById('loginErr');
+  const btn = document.getElementById('loginBtn');
+  if(!document.getElementById('disclaimerCheck').checked){
+    err.textContent = 'Please tick the disclaimer box above first.';
+    err.style.display='block';
+    return;
+  }
+  const id = document.getElementById('loginId').value.trim();
+  const pw = document.getElementById('loginPw').value;
+  if(!id || !pw){
+    err.textContent = 'Please enter both your ID and password.';
+    err.style.display='block';
+    return;
+  }
+  err.style.display='none';
+  if(btn){ btn.disabled = true; btn.textContent = 'Checking…'; }
+
+  let user = null;
+  try{
+    const url = TMFX_SHEET_API_URL + '?id=' + encodeURIComponent(id) + '&password=' + encodeURIComponent(pw) + '&t=' + Date.now();
+    const data = await tmfxJsonp(url);
+    if(data.success){
+      user = { id: id, name: data.name, status: data.status };
+    } else if(data.reason === 'inactive'){
+      if(btn){ btn.disabled=false; btn.textContent='Continue'; }
+      err.textContent = 'This account is not active. Please contact TMFX support.';
+      err.style.display='block';
+      return;
+    } else if(data.reason === 'wrong_password' || data.reason === 'not_found'){
+      if(btn){ btn.disabled=false; btn.textContent='Continue'; }
+      err.textContent = 'Invalid ID or password.';
+      err.style.display='block';
+      return;
+    }
+  } catch(e){
+    // Sheet unreachable — fall back to local list below.
+  }
+
+  if(!user){
+    const local = USER_DB.find(u => u.id.toLowerCase() === id.toLowerCase() && u.password === pw);
+    if(local && local.status === 'active') user = local;
+  }
+
+  if(btn){ btn.disabled = false; btn.textContent = 'Continue'; }
+
+  if(!user){
+    err.textContent = 'Invalid ID or password.';
+    err.style.display='block';
+    return;
+  }
+  err.style.display='none';
+  state.loggedInUser = user;
+  openScreen('screen-hub');
+}
+
+/* ============================================================
+   MODE / API KEY / INSTRUMENT
+   ============================================================ */
+function setMode(m){
+  state.mode = m;
+  const sel = document.getElementById('modeSelect');
+  if(sel && sel.value!==m) sel.value = m;
+  document.getElementById('apiKeyBox').style.display = (m==='auto') ? 'block':'none';
+  document.getElementById('livePriceBanner').style.display = 'none';
+  // clear downstream fields when switching to manual, per original spec
+  if(m==='manual'){
+    state.hlc = { d:{h:null,l:null,c:null}, w:{h:null,l:null,c:null} };
+  }
+  onInstrumentChange();
+}
+
+// populate pair dropdown
+const INSTRUMENT_HIDDEN = new Set(['GOLD','SILVER']); // shown combined under XAUUSD/XAGUSD instead
+const INSTRUMENT_LABELS = { XAUUSD:'XAUUSD (GOLD)', XAGUSD:'XAGUSD (SILVER)' };
+document.addEventListener('DOMContentLoaded', ()=>{
+  const sel = document.getElementById('instrument');
+  ALL_SYMBOLS.forEach(s=>{
+    if(INSTRUMENT_HIDDEN.has(s)) return;
+    const o = document.createElement('option'); o.value = s; o.textContent = INSTRUMENT_LABELS[s] || s; sel.appendChild(o);
+  });
+  onInstrumentChange();
+});
+
+function onInstrumentChange(){
+  const val = document.getElementById('instrument').value;
+  const cat = findCategory(val);
+  const hint = document.getElementById('instrCatHint');
+  const crossBox = document.getElementById('crossRateBox');
+  document.getElementById('livePriceBanner').style.display='none';
+  if(!val){ hint.textContent=''; crossBox.style.display='none'; return; }
+  if(!cat){
+    hint.textContent = "Not recognized yet — try formats like EURUSD, XAUUSD, BTCUSD, US30, USOIL.";
+    crossBox.style.display='none';
+    return;
+  }
+  hint.textContent = `Recognized as: ${cat.label}.`;
+  if(cat.needsCross){
+    crossBox.style.display='block';
+    const crossInput = document.getElementById('crossRate');
+    document.getElementById('crossRateLabel').textContent = `Current ${cat.needsCross} rate`;
+    if(state.mode==='auto'){
+      document.getElementById('crossRateHint').textContent = "In Auto mode this is fetched automatically — you can leave it blank.";
+      crossInput.placeholder = '(fetched automatically)';
+      crossInput.value = '';
+    } else {
+      document.getElementById('crossRateHint').textContent =
+        `Needed to convert profit into USD for this pair. Pre-filled with a recent ${cat.needsCross} rate — update it to today's rate before calculating.`;
+      if(!crossInput.value) crossInput.value = cat.crossDefault;
+    }
+  } else {
+    crossBox.style.display='none';
+  }
+
+  if(state.mode==='auto'){
+    const key = document.getElementById('apiKey').value.trim();
+    if(key){
+      fetchTwelvePrice(val, key).then(p=>{
+        document.getElementById('livePriceText').textContent = `${val} @ ${fmt(p)}`;
+        document.getElementById('livePriceBanner').style.display='block';
+      }).catch(()=>{ document.getElementById('livePriceBanner').style.display='none'; });
+    }
+  }
+}
+document.addEventListener('input', (e)=>{
+  if(e.target && e.target.id==='apiKey') onInstrumentChange();
+});
+
+/* ============================================================
+   TWELVE DATA FETCH
+   ============================================================ */
+function toTwelveSymbol(sym){
+  // Convert e.g. EURUSD -> EUR/USD ; XAUUSD -> XAU/USD ; BTCUSD -> BTC/USD
+  const up = sym.toUpperCase().replace(/[^A-Z0-9]/g,'');
+  if(up.length===6) return up.slice(0,3)+'/'+up.slice(3);
+  return sym; // indices/oil symbols vary too much to guess reliably
+}
+
+async function fetchTwelvePrice(symbol, apiKey){
+  const tdSymbol = toTwelveSymbol(symbol);
+  const url = `https://api.twelvedata.com/price?symbol=${encodeURIComponent(tdSymbol)}&apikey=${encodeURIComponent(apiKey)}`;
+  const res = await fetch(url);
+  const data = await res.json();
+  if(data.status === 'error' || !data.price){
+    throw new Error(data.message || `Could not fetch a price for ${tdSymbol}.`);
+  }
+  return parseFloat(data.price);
+}
+
+async function fetchTwelveTimeSeries(symbol, interval, apiKey, outputsize=30){
+  const tdSymbol = toTwelveSymbol(symbol);
+  const url = `https://api.twelvedata.com/time_series?symbol=${encodeURIComponent(tdSymbol)}&interval=${interval}&outputsize=${outputsize}&apikey=${encodeURIComponent(apiKey)}`;
+  const res = await fetch(url);
+  const data = await res.json();
+  if(data.status==='error' || !data.values){
+    throw new Error(data.message || `Could not fetch time series for ${tdSymbol}.`);
+  }
+  return data.values; // array, most recent first
+}
+
+function hlcFromDailyCandles(values){
+  // Twelve Data time_series with interval=1day: use most recent complete day
+  const c = values[0];
+  return { h:parseFloat(c.high), l:parseFloat(c.low), c:parseFloat(c.close) };
+}
+function hlcFromWeeklyApprox(values){
+  // approximate weekly HLC from last 5 daily candles (Mon-Fri)
+  const week = values.slice(0,5);
+  const highs = week.map(v=>parseFloat(v.high));
+  const lows = week.map(v=>parseFloat(v.low));
+  return { h:Math.max(...highs), l:Math.min(...lows), c:parseFloat(week[0].close) };
+}
+
+/* ============================================================
+   STEP 1 -> 2
+   ============================================================ */
+async function goToStep2(){
+  const err = document.getElementById('calc1Err');
+  err.style.display='none';
+  const instrRaw = document.getElementById('instrument').value.trim();
+  const cat = findCategory(instrRaw);
+  if(!instrRaw){ err.textContent='Enter a currency/instrument.'; err.style.display='block'; return; }
+  if(!cat){ err.textContent='Instrument not recognized. Try EURUSD, XAUUSD, BTCUSD, US30, USOIL, etc.'; err.style.display='block'; return; }
+  state.instrument = instrRaw.toUpperCase();
+  state.category = cat;
+  state.apiKey = document.getElementById('apiKey').value.trim();
+
+  if(cat.needsCross){
+    const manualCross = document.getElementById('crossRate').value;
+    if(state.mode==='manual'){
+      if(!manualCross){ err.textContent=`Enter the current ${cat.needsCross} rate.`; err.style.display='block'; return; }
+      state.crossRate = parseFloat(manualCross);
+    }
+  }
+
+  if(state.mode==='auto'){
+    if(!state.apiKey){ err.textContent='Enter your Twelve Data API key, or switch to Manual mode.'; err.style.display='block'; return; }
+    try{
+      state.currentPrice = await fetchTwelvePrice(state.instrument, state.apiKey);
+      if(cat.needsCross){
+        state.crossRate = await fetchTwelvePrice(cat.needsCross, state.apiKey);
+      }
+      const dailyVals = await fetchTwelveTimeSeries(state.instrument, '1day', state.apiKey, 6);
+      state.hlc.d = hlcFromDailyCandles(dailyVals);
+      state.hlc.w = hlcFromWeeklyApprox(dailyVals);
+    }catch(e){
+      err.textContent = 'Live fetch failed: '+e.message+' — you can switch to Manual mode instead.';
+      err.style.display='block';
+      return;
+    }
+  }
+
+  document.getElementById('hlcModeNote').textContent = state.mode==='auto'
+    ? 'Fetched automatically from Twelve Data. Review and adjust if needed.'
+    : 'Enter these manually from your charting platform.';
+  document.getElementById('dHigh').value = state.hlc.d.h ?? '';
+  document.getElementById('dLow').value  = state.hlc.d.l ?? '';
+  document.getElementById('dClose').value= state.hlc.d.c ?? '';
+  document.getElementById('wHigh').value = state.hlc.w.h ?? '';
+  document.getElementById('wLow').value  = state.hlc.w.l ?? '';
+  document.getElementById('wClose').value= state.hlc.w.c ?? '';
+
+  openScreen('screen-calc-2');
+}
+
+/* ============================================================
+   PIVOT / R-S MATH  (unchanged from original spec)
+   ============================================================ */
+function pivotLevels(h,l,c){
+  const p  = (h+l+c)/3;
+  const r1 = 2*p - l;
+  const r2 = p + (h-l);
+  const r3 = h + 2*(p-l);
+  const r4 = h + 3*(p-l);
+  const r5 = h + 4*(p-l);
+  const s1 = 2*p - h;
+  const s2 = p - (h-l);
+  const s3 = l - 2*(h-p);
+  const s4 = l - 3*(h-p);
+  const s5 = l - 4*(h-p);
+  return {r5,r4,r3,r2,r1,p,s1,s2,s3,s4,s5};
+}
+
+function goToStep3(){
+  const err = document.getElementById('calc2Err');
+  err.style.display='none';
+
+  const getVal = (id) => {
+    const raw = document.getElementById(id).value;
+    if(raw === '' || raw === null) return null;
+    const v = parseFloat(raw);
+    return isNaN(v) ? null : v;
+  };
+  const dH = getVal('dHigh'), dL = getVal('dLow'), dC = getVal('dClose');
+  const wH = getVal('wHigh'), wL = getVal('wLow'), wC = getVal('wClose');
+  const hasDaily  = dH!==null && dL!==null && dC!==null;
+  const hasWeekly = wH!==null && wL!==null && wC!==null;
+
+  if(!hasDaily && !hasWeekly){
+    err.textContent = 'Fill in all three fields for at least Daily OR Weekly (High, Low, Close).';
+    err.style.display='block';
+    return;
+  }
+
+  state.hlc.d = hasDaily  ? {h:dH,l:dL,c:dC} : {h:null,l:null,c:null};
+  state.hlc.w = hasWeekly ? {h:wH,l:wL,c:wC} : {h:null,l:null,c:null};
+  state.rs.d = hasDaily  ? pivotLevels(dH,dL,dC) : null;
+  state.rs.w = hasWeekly ? pivotLevels(wH,wL,wC) : null;
+
+  const order = ['r5','r4','r3','r2','r1','p','s1','s2','s3','s4','s5'];
+  const refSide = hasDaily ? state.rs.d : state.rs.w;
+  const refPrice = state.currentPrice || (hasDaily ? dC : wC);
+  let closestKey=null, closestDiff=Infinity;
+  order.forEach(k=>{
+    const diff = Math.abs(refSide[k]-refPrice);
+    if(diff<closestDiff){closestDiff=diff; closestKey=k;}
+  });
+  const rows = order.map(k=>{
+    const label = k==='p' ? 'PIVOT' : k.toUpperCase();
+    const levelClass = k.startsWith('r') ? 'rs-r' : (k==='p' ? 'rs-p' : 'rs-s');
+    const cur = (k===closestKey) ? ' current' : '';
+    const dCell = hasDaily  ? fmt(state.rs.d[k]) : '—';
+    const wCell = hasWeekly ? fmt(state.rs.w[k]) : '—';
+    return `<tr class="${levelClass}${cur}"><td>${label}</td><td class="mono">${dCell}</td><td class="mono">${wCell}</td></tr>`;
+  });
+  document.getElementById('rsTableBody').innerHTML = rows.join('');
+
+  document.getElementById('rsBanner').textContent = state.instrument;
+  const missingNote = !hasDaily ? '<div style="color:var(--sub);font-size:11.5px;margin-top:4px;">Daily not provided — showing Weekly only</div>'
+                    : !hasWeekly ? '<div style="color:var(--sub);font-size:11.5px;margin-top:4px;">Weekly not provided — showing Daily only</div>' : '';
+  document.getElementById('rsSummary').innerHTML =
+    `<div style="font-size:12px;color:var(--sub);text-transform:uppercase;letter-spacing:.5px;">Current Price</div>` +
+    `<div style="font-size:26px;font-weight:800;color:var(--gold);text-shadow:0 0 12px rgba(240,185,61,.35);">${fmt(refPrice)}</div>` +
+    `<div style="margin-top:2px;">📊 <b style="color:var(--gold);">${state.instrument}</b></div>` +
+    `<span style="color:var(--sub);font-size:12.5px;">SL / TP and balance are set in the next step</span>` +
+    missingNote;
+  document.getElementById('currentPrice').value = refPrice ?? '';
+  openScreen('screen-calc-3');
+}
+
+function fmt(n){ return (Math.round(n*100000)/100000).toString(); }
+
+/* ============================================================
+   STEP 4 -> 5 : LOT SIZE / PROFIT / APPROVAL
+   ============================================================ */
+function goToStep4(){
+  openScreen('screen-calc-4');
+  if(state.instrument){
+    document.getElementById('lotInstrument').value = state.instrument;
+    if(state.crossRate) document.getElementById('lotCrossRate').value = state.crossRate;
+  }
+  onLotInstrumentChange();
+}
+
+function openLotBoxDirect(){
+  openScreen('screen-calc-4');
+  onLotInstrumentChange();
+}
+
+document.addEventListener('DOMContentLoaded', ()=>{
+  const sel = document.getElementById('lotInstrument');
+  if(sel){
+    ALL_SYMBOLS.forEach(s=>{
+      const o = document.createElement('option'); o.value=s; o.textContent=s; sel.appendChild(o);
+    });
+  }
+});
+
+function onLotInstrumentChange(){
+  const val = document.getElementById('lotInstrument').value;
+  const cat = findCategory(val);
+  const hint = document.getElementById('lotInstrCatHint');
+  const crossBox = document.getElementById('lotCrossRateBox');
+  if(!val){ hint.textContent=''; crossBox.style.display='none'; return; }
+  if(!cat){ hint.textContent='Not recognized.'; crossBox.style.display='none'; return; }
+  hint.textContent = `Recognized as: ${cat.label}.`;
+  if(cat.needsCross){
+    crossBox.style.display='block';
+    const crossInput = document.getElementById('lotCrossRate');
+    document.getElementById('lotCrossRateLabel').textContent = `Current ${cat.needsCross} rate`;
+    document.getElementById('lotCrossRateHint').textContent =
+      `Needed to convert profit into USD for this pair. Pre-filled with a recent ${cat.needsCross} rate — update it to today's rate before calculating.`;
+    if(!crossInput.value) crossInput.value = cat.crossDefault;
+  } else {
+    crossBox.style.display='none';
+  }
+}
+
+function getMultiplier(cat, instrument){
+  if(cat.fixedMult){
+    if(typeof cat.fixedMult === 'object') return cat.fixedMult[instrument] ?? Object.values(cat.fixedMult)[0];
+    return cat.fixedMult;
+  }
+  if(cat.needsCross){
+    if(!state.crossRate || state.crossRate<=0) return null;
+    return cat.crossOp==='div' ? 100000/state.crossRate : 100000*state.crossRate;
+  }
+  return null;
+}
+
+function computeResults(){
+  const err = document.getElementById('calc4Err');
+  err.style.display='none';
+
+  const instrVal = document.getElementById('lotInstrument').value;
+  const cat = findCategory(instrVal);
+  if(!instrVal || !cat){ err.textContent='Select a currency/instrument first.'; err.style.display='block'; return; }
+  state.instrument = instrVal.toUpperCase();
+  state.category = cat;
+  if(cat.needsCross){
+    const cr = parseFloat(document.getElementById('lotCrossRate').value);
+    if(isNaN(cr) || cr<=0){ err.textContent=`Enter the current ${cat.needsCross} rate.`; err.style.display='block'; return; }
+    state.crossRate = cr;
+  }
+
+  const cp = parseFloat(document.getElementById('currentPrice').value);
+  const sl = parseFloat(document.getElementById('slPrice').value);
+  const tp = parseFloat(document.getElementById('tpPrice').value);
+  const amt = parseFloat(document.getElementById('tradeAmount').value);
+  const unit = document.getElementById('amountUnit').value;
+  if(!unit){ err.textContent='Choose whether your Trade Amount is in Dollar or Cent.'; err.style.display='block'; return; }
+  if([cp,sl,tp,amt].some(isNaN)){ err.textContent='Fill in all fields.'; err.style.display='block'; return; }
+  if(sl===cp){ err.textContent='Stop Loss cannot equal the current price.'; err.style.display='block'; return; }
+
+  const mult = getMultiplier(state.category, state.instrument);
+  if(mult===null){ err.textContent='Missing a reference rate needed to convert this pair to USD.'; err.style.display='block'; return; }
+
+  state.currentPrice=cp; state.sl=sl; state.tp=tp; state.amount=amt; state.amountUnit=unit;
+
+  // amounts: balance is given either in dollars or cents; 95% goes to trade risk
+  const balanceDollar = unit==='dollar' ? amt : amt/100;
+  const balanceCent   = unit==='cent'   ? amt : amt*100;
+  const riskDollar = balanceDollar*0.95;
+  const riskCent   = balanceCent*0.95;
+
+  const slDistance = Math.abs(cp-sl);
+  const tpDistance = Math.abs(tp-cp);
+
+  function calcSide(riskAmt, fullBalance){
+    const riskPerLot = slDistance*mult;
+    if(riskPerLot<=0) return null;
+    const lot = Math.floor((riskAmt/riskPerLot)*100)/100; // 2dp round-down, like ROUNDDOWN(...,2)
+    const profit = lot*tpDistance*mult;
+    const total = fullBalance+profit; // TOTAL = 100% of balance + profit (not the 95% risk portion)
+    // approval rule: risk share must be >=1% of full balance (95% almost always passes; flag tiny/edge amounts)
+    const approved = (riskAmt / fullBalance) >= 0.01 && lot>0;
+    return { lot, profit, total, approved };
+  }
+
+  const d = calcSide(riskDollar, balanceDollar);
+  const cRes = calcSide(riskCent, balanceCent);
+
+  state.results = {
+    instrument: state.instrument,
+    cp, sl, tp, amount:amt, amountUnit:unit,
+    hlc: JSON.parse(JSON.stringify(state.hlc)), rs: JSON.parse(JSON.stringify(state.rs)),
+    dollar: {balance:balanceDollar, ...d}, cent: {balance:balanceCent, ...cRes},
+    timestamp: new Date().toISOString()
+  };
+
+  document.getElementById('resInstr').textContent = state.instrument;
+  document.getElementById('resPrice').textContent = fmt(cp);
+  document.getElementById('resSlTp').textContent = `${fmt(sl)} / ${fmt(tp)}`;
+
+  const rows = [
+    `<tr class="result-row"><td>Balance</td><td>$${(unit==='dollar'?balanceDollar:balanceDollar).toFixed(2)}</td><td>${balanceCent.toFixed(2)}¢</td></tr>`,
+    `<tr class="result-row"><td>Spread Reserve (5%)</td><td>$${(balanceDollar*0.05).toFixed(2)}</td><td>${(balanceCent*0.05).toFixed(2)}¢</td></tr>`,
+    `<tr class="result-row"><td>Lot Size ⭐</td><td>${d.lot.toFixed(2)}</td><td>${cRes.lot.toFixed(2)}</td></tr>`,
+    `<tr class="result-row"><td>Profit 💰</td><td>$${d.profit.toFixed(2)}</td><td>${cRes.profit.toFixed(2)}¢</td></tr>`,
+    `<tr class="result-row"><td>Total (100% Bal + Profit)</td><td>$${d.total.toFixed(2)}</td><td>${cRes.total.toFixed(2)}¢</td></tr>`,
+  ];
+  document.getElementById('resultsTableBody').innerHTML = rows.join('');
+  document.getElementById('resultsInfoNote').textContent =
+    `ℹ️ Lot size is calculated on 95% of balance (5% reserved as a spread buffer). TOTAL = 100% Bal + Profit. Figures are estimates for your own decision-making — not trading advice.`;
+  document.getElementById('savedConfirm').style.display='none';
+  document.getElementById('savedActions').style.display='none';
+
+  openScreen('screen-calc-5');
+}
+
+/* ============================================================
+   SAVE / SHARE / FEEDBACK / VIDEO / REFERRAL / BROADCAST
+   ============================================================ */
+function buildShareText(){
+  const r = state.results;
+  if(!r) return '';
+  const dt = new Date(r.timestamp).toLocaleString('en-US',{month:'numeric',day:'numeric',year:'numeric',hour:'numeric',minute:'2-digit',second:'2-digit',hour12:true});
+  const hasHlc = r.hlc && r.hlc.d && r.hlc.d.h!=null && r.rs && r.rs.d && r.rs.d.p!=null;
+  const rsBlock = (hlc, rs) => [
+    `H: ${fmt(hlc.h)}`,
+    `L: ${fmt(hlc.l)}`,
+    `C: ${fmt(hlc.c)}`,
+    ``,
+    `R5: ${fmt(rs.r5)}`,
+    `R4: ${fmt(rs.r4)}`,
+    `R3: ${fmt(rs.r3)}`,
+    `R2: ${fmt(rs.r2)}`,
+    `R1: ${fmt(rs.r1)}`,
+    `P: ${fmt(rs.p)}`,
+    `S1: ${fmt(rs.s1)}`,
+    `S2: ${fmt(rs.s2)}`,
+    `S3: ${fmt(rs.s3)}`,
+    `S4: ${fmt(rs.s4)}`,
+    `S5: ${fmt(rs.s5)}`,
+  ].join('\n');
+
+  const hlcSection = hasHlc ? [
+    `DAILY`, rsBlock(r.hlc.d, r.rs.d), ``, `WEEKLY`, rsBlock(r.hlc.w, r.rs.w), ``,
+  ] : [];
+
+  return [
+    `TMFX TRADE RECORD`,
+    ``,
+    r.instrument,
+    `Bal: ${r.amountUnit==='dollar'?'$':''}${r.amount}${r.amountUnit==='cent'?'¢':''} | SL: ${fmt(r.sl)} | TP: ${fmt(r.tp)}`,
+    ``,
+    ...hlcSection,
+    `LOT RESULT`,
+    ``,
+    `DOLLAR`,
+    `BALANCE: $${r.dollar.balance.toFixed(2)}`,
+    `SPREAD RESERVE (5%): $${(r.dollar.balance*0.05).toFixed(2)}`,
+    `LOT SIZE: ${r.dollar.lot.toFixed(2)}`,
+    `PROFIT: ${r.dollar.profit.toFixed(2)}`,
+    `TOTAL (100% Bal+Profit): ${r.dollar.total.toFixed(2)}`,
+    ``,
+    `CENT`,
+    `BALANCE: ${r.cent.balance.toLocaleString('en-US',{minimumFractionDigits:2})}¢`,
+    `SPREAD RESERVE (5%): ${(r.cent.balance*0.05).toLocaleString('en-US',{minimumFractionDigits:2})}¢`,
+    `LOT SIZE: ${r.cent.lot.toFixed(2)}`,
+    `PROFIT: ${r.cent.profit.toLocaleString('en-US',{minimumFractionDigits:2})}`,
+    `TOTAL (100% Bal+Profit): ${r.cent.total.toLocaleString('en-US',{minimumFractionDigits:2})}`,
+    ``,
+    `Date: ${dt}`,
+    ``,
+    `Calculated with the TMFX Calculator — free R/S & lot-size tool for traders. This is a tool, not a guarantor; always cross-check before you trade.`,
+  ].join('\n');
+}
+
+function saveAndShareResult(){
+  state.history.push(state.results);
+  document.getElementById('savedConfirm').style.display='block';
+  document.getElementById('savedActions').style.display='block';
+  const text = buildShareText();
+  shareVia('share', text);
+}
+
+function copyToClipboard(text){
+  if(navigator.clipboard && window.isSecureContext){
+    navigator.clipboard.writeText(text).then(
+      ()=>alert('Copied to clipboard.'),
+      ()=>copyFallback(text)
+    );
+  } else {
+    copyFallback(text);
+  }
+}
+
+function copyFallback(text){
+  try{
+    const ta = document.createElement('textarea');
+    ta.value = text;
+    ta.style.position='fixed';
+    ta.style.opacity='0';
+    document.body.appendChild(ta);
+    ta.focus();
+    ta.select();
+    const ok = document.execCommand('copy');
+    document.body.removeChild(ta);
+    if(ok) alert('Copied to clipboard.');
+    else alert('Could not copy automatically — select and copy the text manually.');
+  }catch(e){
+    alert('Could not copy automatically — select and copy the text manually.');
+  }
+}
+
+function copyResult(){
+  copyToClipboard(buildShareText());
+}
+
+function exportResult(){
+  const blob = new Blob([buildShareText()], {type:'text/plain'});
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = `tmfx-result-${Date.now()}.txt`;
+  a.click();
+}
+
+function recallLastResult(){
+  if(!state.history.length){ alert('No saved results yet.'); return; }
+  const r = state.history[state.history.length-1];
+  state.results = r;
+  computeResultsFromSaved(r);
+  openScreen('screen-calc-5');
+}
+
+function computeResultsFromSaved(r){
+  document.getElementById('resInstr').textContent = r.instrument;
+  document.getElementById('resPrice').textContent = fmt(r.cp);
+  document.getElementById('resSlTp').textContent = `${fmt(r.sl)} / ${fmt(r.tp)}`;
+  const rows = [
+    `<tr class="result-row"><td>Balance</td><td>$${r.dollar.balance.toFixed(2)}</td><td>${r.cent.balance.toFixed(2)}¢</td></tr>`,
+    `<tr class="result-row"><td>Spread Reserve (5%)</td><td>$${(r.dollar.balance*0.05).toFixed(2)}</td><td>${(r.cent.balance*0.05).toFixed(2)}¢</td></tr>`,
+    `<tr class="result-row"><td>Lot Size ⭐</td><td>${r.dollar.lot.toFixed(2)}</td><td>${r.cent.lot.toFixed(2)}</td></tr>`,
+    `<tr class="result-row"><td>Profit 💰</td><td>$${r.dollar.profit.toFixed(2)}</td><td>${r.cent.profit.toFixed(2)}¢</td></tr>`,
+    `<tr class="result-row"><td>Total (100% Bal + Profit)</td><td>$${r.dollar.total.toFixed(2)}</td><td>${r.cent.total.toFixed(2)}¢</td></tr>`,
+  ];
+  document.getElementById('resultsTableBody').innerHTML = rows.join('');
+}
+
+function openHistory(){
+  openScreen('screen-history');
+  renderHistory();
+}
+
+function renderHistory(){
+  const list = document.getElementById('historyList');
+  if(!state.history.length){ list.innerHTML = '<p class="hint">No saved results yet this session.</p>'; return; }
+  list.innerHTML = state.history.slice().reverse().map((r,i)=>{
+    const dt = new Date(r.timestamp).toLocaleString();
+    return `<div class="kv" style="display:block;padding:10px 0;">
+      <b style="color:var(--gold);">${r.instrument}</b> — ${dt}<br>
+      <span class="hint">Lot ${r.dollar.lot.toFixed(2)} · Profit $${r.dollar.profit.toFixed(2)} · Total $${r.dollar.total.toFixed(2)}</span>
+    </div>`;
+  }).join('');
+}
+
+function shareVia(target, text){
+  if(target==='share' && navigator.share){
+    navigator.share({text}).catch(()=>{});
+    return;
+  }
+  const enc = encodeURIComponent(text);
+  if(target==='whatsapp') window.open(`https://wa.me/?text=${enc}`,'_blank');
+  else if(target==='telegram') window.open(`https://t.me/share/url?url=&text=${enc}`,'_blank');
+  else if(target==='x') window.open(`https://twitter.com/intent/tweet?text=${enc}`,'_blank');
+  else if(target==='messenger') window.open(`https://www.facebook.com/dialog/send?link=${enc}&app_id=&redirect_uri=${enc}`,'_blank');
+  else { copyToClipboard(text); }
+}
+
+
+function shareBroadcast(target){
+  const msg = document.getElementById('broadcastMsg').value.trim();
+  if(!msg){ alert('Write an update first.'); return; }
+  const text = `📢 TMFX Update\n\n${msg}\n\n— TMFX`;
+  shareVia(target==='share'?'share':target, text);
+}
+
+function refText(){
+  const appLink = document.getElementById('referralAppLink').value.trim();
+  const headway = document.getElementById('referralHeadway').value.trim();
+  const exness = document.getElementById('referralExness').value.trim();
+  const lines = [
+    `Hey, check out this amazing free trading calculator — it works out R/S levels and safe lot sizes for you, so you're not doing the maths yourself every time.`,
+    ``,
+    `Try it here — EURUSD is unlocked to test, no signup needed:`,
+    appLink,
+    ``,
+    `📊 Daily & Weekly R/S levels for any pair`,
+    `⚖️ Set your risk and it calculates the exact lot size for your SL/TP`,
+    `🚨 Warns you if a trade needs more than your balance can safely support (LOW FUNDS) — so you know it's too risky before you enter`,
+    `🪙 Works for both Dollar and Cent accounts`,
+    `📚 Saves your trade history so you can recall, copy, or share any past calculation`,
+    ``,
+    `Want every pair unlocked? Register through my partner link and I'll sort you out:`,
+    ``,
+    `✅ Headway: ${headway || '(add your link)'}`,
+    `✅ Exness: ${exness || '(add your link)'}`,
+  ];
+  return lines.join('\n');
+}
+
+function saveVideoLinks(){
+  const links = {
+    ig: document.getElementById('vidIg').value.trim(),
+    tt: document.getElementById('vidTt').value.trim(),
+    fb: document.getElementById('vidFb').value.trim(),
+  };
+  const list = document.getElementById('videoLinksList');
+  state._videoLinks = links;
+  list.innerHTML = Object.entries(links).filter(([k,v])=>v).map(([k])=>
+    `<span class="listlink" onclick="openSavedVideoLink('${k}')" style="cursor:pointer;">${k==='ig'?'📸 Instagram':k==='tt'?'🎵 TikTok':'📘 Facebook'} video ↗</span>`
+  ).join('') || '<p class="hint">No links saved yet.</p>';
+}
+function openSavedVideoLink(k){
+  const url = state._videoLinks && state._videoLinks[k];
+  openExternalLink(url);
+}
+
+function sendFeedback(){
+  const text = document.getElementById('feedbackText').value.trim();
+  if(!text){ alert('Type your feedback first.'); return; }
+  if(!state._feedback) state._feedback = [];
+  state._feedback.push({text, at:new Date().toLocaleString()});
+  const enc = encodeURIComponent(`TMFX Feedback:\n\n${text}`);
+  window.open(`mailto:TheMultiplierFx@gmail.com?subject=TMFX Feedback&body=${enc}`,'_blank');
+  document.getElementById('feedbackText').value='';
+}
+function exportFeedback(){
+  const items = state._feedback || [];
+  if(!items.length){ alert('No feedback saved yet this session.'); return; }
+  const blob = new Blob([items.map(i=>`[${i.at}] ${i.text}`).join('\n\n')], {type:'text/plain'});
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'tmfx-feedback.txt';
+  a.click();
+}
+
+/* ============================================================
+   MAGIC ROOM (BOX 12)
+   Fixed reference High/Low per pair (from the TMFX MAGIC ROOM sheet).
+   Selecting a pair is a LOOKUP, not a new calculation — the grid is
+   generated purely from this table plus the timeframe's line spacing.
+
+   Line generation matches the "TMFX MAGIC ROOM" sheet exactly: the
+   full High→Low range is divided into 1600 equal fractional steps
+   (MAGIC_QUANTUM = 1/1600). Every timeframe reads a phase-shifted
+   subset of that same 1600-step grid (see sheet columns P/S/V/AA/AE/AG,
+   built with INDEX($N:$N / $P:$P / $S:$S, ROW()*2 [-1]) formulas):
+     1min  = every EVEN step (phase 0, spacing 2)  -> includes High & Low
+     5min  = every ODD  step (phase 1, spacing 2)
+     1hr   = every step where step%4==0 (phase 0, spacing 4) -> includes High & Low
+     30min = every step where step%4==1 (phase 1, spacing 4)
+     15min = every step where step%4==2 (phase 2, spacing 4)
+     4hr   = every step where step%4==3 (phase 3, spacing 4)
+   (15min+1hr together reconstruct the 1min grid; 30min+4hr together
+   reconstruct the 5min grid — same hierarchy as the sheet.)
+   ============================================================ */
+const MAGIC_HL = {
+  GOLD:[7686.7997,900.417], XAUUSD:[7686.7997,900.417], SILVER:[179.266,16.99], XAGUSD:[179.266,16.99],
+  BTCUSD:[183122,747.44], ETHUSD:[7076.071,667.2], SOLUSD:[431.0785,14.788],
+  EURUSD:[1.28812,0.907318], GBPUSD:[1.5032,1.029884], AUDUSD:[0.892267,0.577233], NZDUSD:[0.75256,0.5225],
+  USDJPY:[183.5287,94.68047], USDCAD:[1.5583,1.15806], USDCHF:[1.045798,0.724501],
+  EURJPY:[202.341,107.632], GBPJPY:[240.555122,108.78], EURGBP:[0.918445,0.815283],
+  EURAUD:[1.994384,1.340264], GBPAUD:[2.313,1.596], EURCAD:[1.756611,1.23479], GBPCAD:[2.05492,1.346218],
+  AUDCAD:[1.039957,0.822017], AUDJPY:[125.43,51.827714], NZDJPY:[107.3783,69.014], CADJPY:[128.277632,66.791],
+  CHFJPY:[232.577,97.1281], EURCHF:[1.288131,0.86482], GBPCHF:[1.341,0.973], EURNZD:[2.229877,1.475355],
+  GBPNZD:[2.517,1.73015], AUDNZD:[1.28812,0.907318], NZDCAD:[0.908878,0.736401], EURSGD:[1.682,1.331],
+  USDCNH:[7.6934,6.079128], NZDCHF:[0.7686,0.41834], USDZAR:[22.0187861,10.143], USDSGD:[1.4961,1.2335],
+};
+const MAGIC_INSTRUMENTS = Object.keys(MAGIC_HL);
+const MAGIC_QUANTUM = 1/1600; // matches the sheet's fixed 1600-step High→Low grid
+// Each timeframe = { phase, mult } into the shared 1600-step grid (step size = mult*MAGIC_QUANTUM)
+const MAGIC_TF_CONFIG = {
+  '1min': { phase:0, mult:2 },
+  '5min': { phase:1, mult:4 },
+  '15min':{ phase:0, mult:4 },
+  '30min':{ phase:3, mult:4 },
+  '1h':   { phase:4, mult:7 },
+  '4h':   { phase:0, mult:10 },
+};
+const MAGIC_TF_COLORS = { '1min':'#f0616b', '5min':'#f0b93d', '15min':'#3ddc97', '30min':'#5b9bf5', '1h':'#c07df0', '4h':'#ff8c42' };
+const MAGIC_TF_LABELS = { '1min':'1 Min', '5min':'5 Min', '15min':'15 Min', '30min':'30 Min', '1h':'1 Hr', '4h':'4 Hr' };
+const MAGIC_PAGE_SIZE = 20;
+
+function magicPopulateInstrumentSelect(list){
+  const sel = document.getElementById('magicInstrument');
+  const prev = sel.value;
+  sel.innerHTML = '';
+  list.forEach(s=>{
+    const o = document.createElement('option'); o.value=s; o.textContent=s; sel.appendChild(o);
+  });
+  if(list.includes(prev)) sel.value = prev;
+}
+
+function magicFilterInstruments(){
+  const q = document.getElementById('magicInstrumentSearch').value.trim().toUpperCase();
+  const list = q ? MAGIC_INSTRUMENTS.filter(s=>s.includes(q)) : MAGIC_INSTRUMENTS;
+  magicPopulateInstrumentSelect(list.length ? list : MAGIC_INSTRUMENTS);
+  magicGenerate();
+}
+
+document.addEventListener('DOMContentLoaded', ()=>{
+  magicPopulateInstrumentSelect(MAGIC_INSTRUMENTS);
+  magicGenerate();
+});
+
+function magicGenerate(){
+  const instr = document.getElementById('magicInstrument').value;
+  const tf = document.getElementById('magicTimeframe').value;
+  const hl = MAGIC_HL[instr];
+  if(!hl) return;
+  const [high, low] = hl;
+  const range = high - low;
+  const cfg = MAGIC_TF_CONFIG[tf];
+  const step = cfg.mult * MAGIC_QUANTUM;
+  const allValues = [];
+  for(let i=cfg.phase; i<=1600; i+=cfg.mult){
+    allValues.push(low + range * i * MAGIC_QUANTUM);
+  }
+  state.magic = { page:0, allValues, values:allValues, instrument:instr, high, low, step };
+  document.getElementById('magicSearchValue').value='';
+  document.getElementById('magicSearchHint').textContent = 'Type a value above to jump straight to it.';
+  magicRenderPage();
+}
+
+function magicSearchJump(){
+  const hint = document.getElementById('magicSearchHint');
+  const target = parseFloat(document.getElementById('magicSearchValue').value);
+  const m = state.magic;
+  if(isNaN(target) || !m.values || !m.values.length){
+    hint.textContent = 'Type a value above to jump straight to it.';
+    return;
+  }
+  let bestIdx = 0, bestDiff = Infinity;
+  m.values.forEach((v,i)=>{
+    const diff = Math.abs(v-target);
+    if(diff<bestDiff){ bestDiff=diff; bestIdx=i; }
+  });
+  const page = Math.floor(bestIdx / MAGIC_PAGE_SIZE);
+  m.page = page;
+  magicRenderPage();
+  hint.textContent = `✅ Found it — page ${page+1}, closest value is ${m.values[bestIdx].toFixed(4)}.`;
+}
+
+function magicRenderPage(){
+  const m = state.magic;
+  if(!m.values.length){
+    document.getElementById('magicGrid').innerHTML = '';
+    document.getElementById('magicPageInfo').textContent = 'No values generated yet.';
+    return;
+  }
+  const start = m.page*MAGIC_PAGE_SIZE;
+  const pageVals = m.values.slice(start, start+MAGIC_PAGE_SIZE);
+  const savedSet = new Set((state.magicSaved[m.instrument]||[]).map(o=>o.value.toFixed(6)));
+  document.getElementById('magicGrid').innerHTML = pageVals.map((v,i)=>{
+    const idx = start+i;
+    const key = v.toFixed(6);
+    const on = savedSet.has(key) ? ' on' : '';
+    return `<div class="valchip tick${on}" onclick="magicToggle(${idx})" style="text-align:left;padding:10px 14px;display:flex;align-items:center;gap:10px;">
+      <input type="checkbox" ${savedSet.has(key)?'checked':''} onclick="event.stopPropagation(); magicToggle(${idx})" style="width:18px;height:18px;flex:none;">
+      <b style="font-size:15px;">${fmt(v)}</b>
+    </div>`;
+  }).join('');
+  const totalPages = Math.ceil(m.values.length/MAGIC_PAGE_SIZE);
+  document.getElementById('magicPageInfo').textContent =
+    `Showing ${start+1}–${Math.min(start+MAGIC_PAGE_SIZE, m.values.length)} of ${m.values.length} lines (page ${m.page+1}/${totalPages})`;
+}
+
+function magicToggle(idx){
+  const m = state.magic;
+  const v = m.values[idx];
+  if(!state.magicSaved[m.instrument]) state.magicSaved[m.instrument]=[];
+  const arr = state.magicSaved[m.instrument];
+  const key = v.toFixed(6);
+  const pos = arr.findIndex(o=>o.value.toFixed(6)===key);
+  if(pos>=0) arr.splice(pos,1);
+  else arr.push({value:v, tf:document.getElementById('magicTimeframe').value});
+  arr.sort((a,b)=>b.value-a.value); // descending
+  magicRenderPage();
+  renderMagicSaved();
+}
+
+function magicPrev(){
+  if(state.magic.page>0){ state.magic.page--; magicRenderPage(); }
+}
+function magicNext(){
+  const totalPages = Math.ceil(state.magic.values.length/MAGIC_PAGE_SIZE);
+  if(state.magic.page < totalPages-1){ state.magic.page++; magicRenderPage(); }
+}
+
+const MAGIC_TF_ORDER = ['1min','5min','15min','30min','1h','4h'];
+
+function renderMagicSaved(){
+  const wrap = document.getElementById('magicSavedList');
+  const hint = document.getElementById('magicEmptyHint');
+  const entries = Object.entries(state.magicSaved).filter(([k,v])=>v.length);
+  if(!entries.length){ wrap.innerHTML=''; hint.style.display='block'; return; }
+  hint.style.display='none';
+  wrap.innerHTML = entries.map(([instr,vals])=>{
+    // Group by timeframe (in 1min → 4h order), ascending value within each group.
+    const groups = {};
+    vals.forEach((o,i)=>{ (groups[o.tf] = groups[o.tf]||[]).push({...o, origIdx:i}); });
+    const orderedTfs = MAGIC_TF_ORDER.filter(tf=>groups[tf]) .concat(Object.keys(groups).filter(tf=>!MAGIC_TF_ORDER.includes(tf)));
+    const rows = orderedTfs.map(tf => {
+      const group = groups[tf].slice().sort((a,b)=>a.value-b.value); // ascending within timeframe
+      return group.map(o => `
+        <div style="display:flex;align-items:center;gap:8px;border-left:4px solid ${MAGIC_TF_COLORS[tf]||'#888'};background:#000;border-radius:6px;padding:8px 10px;margin-bottom:6px;">
+          <span style="font-size:10px;font-weight:700;padding:2px 7px;border-radius:10px;background:${MAGIC_TF_COLORS[tf]||'#888'};color:#0a0a0a;flex:none;">${MAGIC_TF_LABELS[tf]||tf}</span>
+          <span class="mono" style="flex:1;font-size:14px;">${fmt(o.value)}</span>
+          <button class="btn ghost small" style="padding:5px 9px;margin:0;" onclick="magicMoveToHistory('${instr}',${o.origIdx})">↪ History</button>
+          <button class="btn outline-red small" style="padding:5px 9px;margin:0;" onclick="magicDeleteSaved('${instr}',${o.origIdx})">🗑</button>
+        </div>`).join('');
+    }).join('');
+    return `<div style="margin-bottom:14px;">
+      <b style="color:var(--gold);">${instr}</b>
+      <div style="margin-top:6px;">${rows}</div>
+    </div>`;
+  }).join('');
+}
+
+function openTmfxBox(){
+  openScreen('screen-tmfxbox');
+  renderMagicSaved();
+  renderMagicHistory();
+}
+
+function magicDeleteSaved(instr, idx){
+  if(!state.magicSaved[instr]) return;
+  state.magicSaved[instr].splice(idx,1);
+  renderMagicSaved();
+}
+
+function magicMoveToHistory(instr, idx){
+  if(!state.magicSaved[instr]) return;
+  const [item] = state.magicSaved[instr].splice(idx,1);
+  if(!state.magicHistory) state.magicHistory = [];
+  state.magicHistory.push({instrument:instr, value:item.value, tf:item.tf, timestamp:new Date().toISOString()});
+  renderMagicSaved();
+  renderMagicHistory();
+}
+
+function renderMagicHistory(){
+  const wrap = document.getElementById('magicHistoryList');
+  const hist = state.magicHistory || [];
+  if(!hist.length){ wrap.innerHTML = '<p class="hint">No values moved to history yet.</p>'; return; }
+  wrap.innerHTML = hist.slice().reverse().map(h=>`
+    <div style="display:flex;align-items:center;gap:8px;border-left:4px solid ${MAGIC_TF_COLORS[h.tf]||'#888'};background:#000;border-radius:6px;padding:8px 10px;margin-bottom:6px;">
+      <span style="font-size:10px;font-weight:700;padding:2px 7px;border-radius:10px;background:${MAGIC_TF_COLORS[h.tf]||'#888'};color:#0a0a0a;flex:none;">${MAGIC_TF_LABELS[h.tf]||h.tf}</span>
+      <span style="color:var(--gold);font-size:12.5px;flex:none;">${h.instrument}</span>
+      <span class="mono" style="flex:1;font-size:14px;">${fmt(h.value)}</span>
+      <span class="hint" style="flex:none;">${new Date(h.timestamp).toLocaleTimeString()}</span>
+    </div>`).join('');
+}
+
+function magicReset(){
+  document.getElementById('magicInstrument').selectedIndex = 0;
+  magicGenerate();
+}
+
+function openMagicFromResults(){
+  openScreen('screen-magic');
+  const sel = document.getElementById('magicInstrument');
+  if(state.results && MAGIC_HL[state.results.instrument]){
+    sel.value = state.results.instrument;
+  }
+  magicGenerate();
+}
+
+function openOverall(){
+  openScreen('screen-overall');
+  const instr = (state.results && state.results.instrument) || state.instrument || '—';
+  document.getElementById('overallInstrument').textContent = instr;
+  document.getElementById('overallDate').textContent = new Date().toLocaleString();
+
+  // R/S section — uses whatever was last calculated in Box 2
+  const rsBody = document.getElementById('overallRsBody');
+  const rsEmpty = document.getElementById('overallRsEmpty');
+  if(state.rs && (state.rs.d || state.rs.w)){
+    const order = ['r5','r4','r3','r2','r1','p','s1','s2','s3','s4','s5'];
+    rsBody.innerHTML = order.map(k=>{
+      const label = k==='p' ? 'PIVOT' : k.toUpperCase();
+      const levelClass = k.startsWith('r') ? 'rs-r' : (k==='p' ? 'rs-p' : 'rs-s');
+      const dCell = state.rs.d ? fmt(state.rs.d[k]) : '—';
+      const wCell = state.rs.w ? fmt(state.rs.w[k]) : '—';
+      return `<tr class="${levelClass}"><td>${label}</td><td class="mono">${dCell}</td><td class="mono">${wCell}</td></tr>`;
+    }).join('');
+    rsEmpty.style.display='none';
+  } else {
+    rsBody.innerHTML='';
+    rsEmpty.style.display='block';
+  }
+
+  // Lot section — uses the last computed result (from Box 1, 2→3, or 3 standalone)
+  const lotBody = document.getElementById('overallLotBody');
+  const lotEmpty = document.getElementById('overallLotEmpty');
+  if(state.results){
+    const r = state.results;
+    lotBody.innerHTML = `
+      <table><tbody>
+        <tr><td>Current / SL / TP</td><td class="mono">${fmt(r.cp)} / ${fmt(r.sl)} / ${fmt(r.tp)}</td></tr>
+        <tr><td>Balance</td><td class="mono">$${r.dollar.balance.toFixed(2)} | ${r.cent.balance.toFixed(2)}¢</td></tr>
+        <tr><td>Lot Size</td><td class="mono">${r.dollar.lot.toFixed(2)} | ${r.cent.lot.toFixed(2)}</td></tr>
+        <tr><td>Profit</td><td class="mono">$${r.dollar.profit.toFixed(2)} | ${r.cent.profit.toFixed(2)}¢</td></tr>
+        <tr><td>Total</td><td class="mono">$${r.dollar.total.toFixed(2)} | ${r.cent.total.toFixed(2)}¢</td></tr>
+      </tbody></table>`;
+    lotEmpty.style.display='none';
+  } else {
+    lotBody.innerHTML='';
+    lotEmpty.style.display='block';
+  }
+
+  // Magic Room section — ALL ticked values, grouped by instrument (fixed: previously
+  // only showed picks for whichever instrument happened to be "active" in Box 1/2/3,
+  // which often wasn't the instrument the picks were actually saved under).
+  const magicBody = document.getElementById('overallMagicBody');
+  const magicEmpty = document.getElementById('overallMagicEmpty');
+  const magicEntries = Object.entries(state.magicSaved).filter(([k,v])=>v && v.length);
+  if(magicEntries.length){
+    magicBody.innerHTML = magicEntries.map(([inst, vals])=>{
+      const rows = vals.slice().sort((a,b)=>b.value-a.value).map(o=>
+        `<tr><td style="border-left:4px solid ${MAGIC_TF_COLORS[o.tf]||'#888'};padding-left:8px;" class="mono">${fmt(o.value)} <span class="hint">(${MAGIC_TF_LABELS[o.tf]||o.tf})</span></td></tr>`
+      ).join('');
+      return `<div style="margin-bottom:10px;"><b style="color:var(--gold);">${inst}</b><table><tbody>${rows}</tbody></table></div>`;
+    }).join('');
+    magicEmpty.style.display='none';
+  } else {
+    magicBody.innerHTML='';
+    magicEmpty.style.display='block';
+  }
+}
+
+function logout(){
+  Object.assign(state, {
+    mode:'auto', apiKey:'', timeframe:'1h', instrument:'', category:null, crossRate:null,
+    hlc:{d:{h:null,l:null,c:null},w:{h:null,l:null,c:null}}, rs:{d:{},w:{}},
+    currentPrice:null, sl:null, tp:null, amount:null, results:null, navStack:[],
+    loggedInUser:null
+  });
+  document.getElementById('loginId').value='';
+  document.getElementById('loginPw').value='';
+  document.getElementById('disclaimerCheck').checked=false;
+  openScreen('screen-login', false);
+  state.navStack=['screen-login'];
+}
+</script>
+</body>
+</html>
